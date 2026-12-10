@@ -1,0 +1,29 @@
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.cache/
+.ipynb_checkpoints/
+# Data and generated artifacts
+data/
+datasets/
+*.pth
+*.pt
+*.ckpt
+*.onnx
+*.safetensors
+outputs/
+runs/
+# Credentials and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+secrets*.json
+.aws/
+.vscode/
