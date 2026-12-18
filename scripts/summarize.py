@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import csv
 from PIL import Image, ImageDraw
 from prepare_dataset import ROOT
 
@@ -14,6 +15,7 @@ def main():
     root = parser.parse_args().root
     gt = json.loads((ROOT / "test.json").read_bytes())
     comparison = {}
+    plt.figure(figsize=(7, 4.5))
     for name in ("baseline", "variant"):
         run = root / name
         records = json.loads((run / "history.json").read_bytes())
@@ -39,8 +41,39 @@ def main():
     plt.xlabel("Epoch")
     plt.ylabel("Mean training loss")
     plt.legend()
-    plt.savefig(root / "loss.png")
+    plt.tight_layout()
+    plt.savefig(root / "loss.png", dpi=180)
+    plt.close()
+    fig, axes = plt.subplots(1, 2, figsize=(9, 4))
+    for axis, name in zip(axes, ("baseline", "variant")):
+        history = json.loads((root / name / "history.json").read_bytes())
+        axis.plot([r["epoch"] for r in history], [r["AP"] for r in history], marker="o")
+        axis.set(title=name, xlabel="Epoch", ylabel="Validation AP")
+        axis.grid(alpha=.25)
+    fig.tight_layout()
+    fig.savefig(root / "validation_ap.png", dpi=180)
+    plt.close(fig)
+    labels = ["AP", "AP50", "APsmall", "Precision", "Recall"]
+    fig, axis = plt.subplots(figsize=(8, 4.5))
+    x = range(len(labels))
+    width = .36
+    axis.bar([i-width/2 for i in x], [comparison["baseline"][k] for k in labels], width, label="Baseline")
+    axis.bar([i+width/2 for i in x], [comparison["variant"][k] for k in labels], width, label="Variant")
+    axis.set_xticks(list(x), labels)
+    axis.set_ylim(0, 1)
+    axis.legend()
+    axis.grid(axis="y", alpha=.25)
+    fig.tight_layout()
+    fig.savefig(root / "test_metrics.png", dpi=180)
+    plt.close(fig)
     (root / "comparison.json").write_text(json.dumps(comparison, indent=2))
+    with (root / "comparison.csv").open("w", newline="", encoding="utf-8-sig") as f:
+        fields = ["model", "AP", "AP50", "AP75", "APsmall", "APmedium", "APlarge",
+                  "precision", "recall", "tp", "fp", "fn", "seconds_per_image"]
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        for name in ("baseline", "variant"):
+            writer.writerow({"model": name, **comparison[name]})
 
 
 if __name__ == "__main__":

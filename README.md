@@ -53,4 +53,10 @@ python scripts/summarize.py runs
 
 恢复同一训练增加 --resume。每轮写 last.pth 和验证预测，按验证 AP 保存 best.pth。两组完成后各评估一次测试集。将 Drive 的 WeatherStation_Vision/v1 中 comparison.json、两组 history.json、test.json、案例图、loss.png、runtime.json、划分清单及 best.pth 返回本地，才能完成正式报告。
 
+## 当前正式实验结果
+
+2026-12-18 已完成 Tesla T4 单随机种子实验。800 短边基线测试 AP/AP50 为 0.1898/0.3102，Precision/Recall 为 0.600/0.250。960 短边变体分别为 0.2366/0.3208 和 0.500/0.333。变体单图推理时间增加约 10.4%，峰值显存增加约 23.1%。测试集仅 5 张图，且没有 COCO small 面积目标，不能据此声称小目标改善或真实站点泛化。完整指标与案例见 docs/DELIVERY.md。
+
+正式报告 PDF 位于 report/WeatherStation_Vision_Report.pdf。可复核的约 1.7 MB 轻量证据包位于 report/experiment-evidence.zip，包含数据清单、配置、哈希、逐轮指标、测试预测、误差案例和图表，不含模型权重。模型权重仅留存于 Colab 运行目录时，请及时另行下载 Drive 中的 best.pth；续训需要 last.pth。
+
 工程计划、数据来源、结构图和代码导读见 docs/；scripts/ 包含教学实验与科研入口；data/ 和 outputs/ 为本地数据与运行证据，Git 忽略大文件。报告源位于 report/。
