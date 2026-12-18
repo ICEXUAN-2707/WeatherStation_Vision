@@ -1,0 +1,46 @@
+\documentclass[UTF8]{ctexart}
+\usepackage{amsmath,booktabs,graphicx,hyperref}
+\title{基于 Faster R-CNN 的气象观测站潜在环境干扰目标检测}
+\author{《走进机器视觉》课程项目}
+\date{2026年12月17日阶段稿}
+\begin{document}
+\maketitle
+\begin{abstract}
+本研究将环境巡检中的可见鸟类作为单类检测任务。我们在两张真实照片上验证了官方 COCO 预训练模型，记录了逐框结果，并建立了带许可过滤、固定划分和尺度评价的软件实验流程。站点照片暴露出设备构件的误检风险。正式迁移训练与分辨率对照仍待云端运行。
+\end{abstract}
+\noindent 关键词：目标检测；迁移学习；气象站；鸟类；多尺度特征
+\section{研究问题与应用边界}
+RQ1 检验鸟类矩形框的识别和定位。RQ2 按原始标注面积分析检测表现。RQ3 检验增大输入短边是否改善小目标 AP。图像中的鸟框仅提供可能需要巡检的位置，缺少设备运行状态与传感器观测值，无法推断故障或量值偏差。
+\section{算法与工程}
+Faster R-CNN 先用区域提议网络产生候选框，再对候选区域分类并回归位置。两阶段方法使候选框筛选和分类误差可分别分析。ResNet50 的残差连接提供跨层梯度路径，FPN 将深层语义特征与高空间分辨率特征融合。RoI Align 对选定层进行双线性采样。训练目标为 RPN 前景分类、RPN 框回归、检测头分类和检测头框回归四项损失之和。预测阶段 NMS 抑制同类重叠框。本实验沿用 torchvision 实现，工程数据流见配套结构图。
+\section{数据与评估方案}
+从 COCO val2017 的鸟类实例中筛选逐图许可为 CC BY 2.0 或 CC BY-SA 2.0 的照片，并排除带群体标注的图像。图像去重后以种子 42 排列并划分。原类别 16 映射为前景 1。只纳入有鸟标注的照片，背景图误报率需另行验证。报告 AP50 与 IoU 从 0.50 至 0.95、步长 0.05 的平均 AP；小目标面积小于 $32^2$ 像素。另以置信度 0.5 和匹配 IoU 0.5 给出
+\[
+P=\frac{TP}{TP+FP},\qquad R=\frac{TP}{TP+FN}.
+\]
+32 张图像经固定划分后，训练集 22 张（36 只鸟，其中 9 个小目标），验证集 5 张（6 只，其中 2 个小目标），测试集 5 张（12 只，其中 8 个小目标）。单个测试样本即可明显改变按尺度召回率。
+\section{预训练推理结果}
+\begin{center}
+\begin{tabular}{lrrr}\toprule
+输出框数量 & 0.3 & 0.5 & 0.7\\\midrule
+鸟类案例（全部类别）&6&5&5\\
+鸟类案例（鸟框）&4&3&3\\
+站点案例（全部类别）&3&1&0\\\bottomrule
+\end{tabular}
+\end{center}
+鸟类案例为 COCO 图像 456496。阈值 0.5 下三个鸟框的分数分别为 0.997、0.996、0.991。降低阈值后增加一个 0.472 的鸟框，表明边缘预测对工作点敏感。当地项目样图中可见立杆和气象仪器，模型输出置信度 0.600 的飞机框。这些案例说明推理与展示流程可运行。没有站点测试集可供计算场景层面的检出率。
+\begin{figure}[ht]
+\centering
+\IfFileExists{../outputs/bird-0.5/000000456496.jpg.png}{\includegraphics[width=.55\linewidth]{../outputs/bird-0.5/000000456496.jpg.png}}{}
+\caption{本地案例检测输出。原图来自 COCO val2017，图像编号 456496，来源与许可见数据清单，仅作课程内部分析。}
+\end{figure}
+\section{迁移学习与控制变量}
+保持相同的数据、种子、预训练参数、优化器和训练预算，将分类预测头换为背景和鸟两类。基线与变体输入短边分别为 800 与 960，长边上限同为 1333，细长图像的有效分辨率可能相同。按验证 AP 选模，再对冻结测试集评估。另记录每图前向耗时与峰值显存。本次尚无正式云端训练曲线、测试 AP、按尺度结果或显著性证据，待取得两组日志后据实补入。
+\section{局限与结论}
+训练代理数据与预训练模型同属 COCO，且样本限定在有鸟照片。单随机种子的小规模实验无法证明跨站点、季节、天气条件的泛化能力。后续需按站点隔离采集正负场景，在明确许可和统一标注协议下验证误报与漏检。
+\begin{thebibliography}{9}
+\bibitem{ren} Ren et al. Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks. NeurIPS, 2015.
+\bibitem{fpn} Lin et al. Feature Pyramid Networks for Object Detection. CVPR, 2017.
+\bibitem{coco} Lin et al. Microsoft COCO: Common Objects in Context. ECCV, 2014.
+\end{thebibliography}
+\end{document}
