@@ -57,6 +57,17 @@ python scripts/summarize.py runs
 
 2026-12-18 已完成 Tesla T4 单随机种子实验。800 短边基线测试 AP/AP50 为 0.1898/0.3102，Precision/Recall 为 0.600/0.250。960 短边变体分别为 0.2366/0.3208 和 0.500/0.333。变体单图推理时间增加约 10.4%，峰值显存增加约 23.1%。测试集仅 5 张图，且没有 COCO small 面积目标，不能据此声称小目标改善或真实站点泛化。完整指标与案例见 docs/DELIVERY.md。
 
-正式报告 PDF 位于 report/WeatherStation_Vision_Report.pdf。可复核的约 1.7 MB 轻量证据包位于 report/experiment-evidence.zip，包含数据清单、配置、哈希、逐轮指标、测试预测、误差案例和图表，不含模型权重。模型权重仅留存于 Colab 运行目录时，请及时另行下载 Drive 中的 best.pth；续训需要 last.pth。
+正式报告 PDF 位于 report/WeatherStation_Vision_Report.pdf。可复核的轻量证据包位于 report/experiment-evidence.zip，包含数据划分、配置哈希、逐轮指标、逐框测试预测、错误案例和图表，不含模型权重。重新核验发现测试集含8个COCO small目标，全部集中在图70774，两组APsmall均为0。增大输入分辨率提高了本次总体AP，但未改善小目标AP，单图聚集的小样本不能外推一般场景。COCO来源与预训练权重同源，具体测试图片是否进入预训练集未经核验。
+
+## 模型权重保存和演示
+
+本地 checkpoints/ 文件夹当前不含微调权重。data/weights 中的 fasterrcnn_resnet50_fpn_coco-258fb6c6.pth 是官方 COCO 预训练权重，不能用于代表本项目微调结果。若 Colab 运行目录仍在，可分别下载 baseline/best.pth 和 variant/best.pth。Drive 中使用 files.download(str(out / 'baseline' / 'best.pth')) 下载权重，续训文件用 last.pth。保存到本地 checkpoints/baseline-best.pth 后运行：
+
+\`\`\`powershell
+& $py scripts/predict.py --input data/birds/000000456496.jpg --output-dir outputs/fine-tuned --checkpoint checkpoints/baseline-best.pth --threshold 0.5 --device cpu
+& $py scripts/demo.py --checkpoint checkpoints/baseline-best.pth
+\`\`\`
+
+权重不会提交 Git。未取回权重前，本机微调权重的CPU推理和Gradio验收状态为待验证。训练断点续训需对应的 last.pth、同一输入短边和优化器状态。
 
 工程计划、数据来源、结构图和代码导读见 docs/；scripts/ 包含教学实验与科研入口；data/ 和 outputs/ 为本地数据与运行证据，Git 忽略大文件。报告源位于 report/。

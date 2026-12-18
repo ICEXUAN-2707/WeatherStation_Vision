@@ -53,7 +53,7 @@ def main():
     fig.tight_layout()
     fig.savefig(root / "validation_ap.png", dpi=180)
     plt.close(fig)
-    labels = ["AP", "AP50", "APsmall", "Precision", "Recall"]
+    labels = ["AP", "AP50", "APsmall", "precision", "recall"]
     fig, axis = plt.subplots(figsize=(8, 4.5))
     x = range(len(labels))
     width = .36
